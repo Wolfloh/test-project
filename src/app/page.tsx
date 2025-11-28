@@ -1,65 +1,159 @@
-import Image from "next/image";
+'use client'
+import axios from 'axios'
+import { useState } from 'react'
+import { ButtonComponent } from './components/button'
+import { SearchProducts } from './components/searchProducts'
+import { SelectSearch } from './components/searchSelect'
+import { Select } from './components/select'
 
 export default function Home() {
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+	const [token, setToken] = useState('')
+	const [tokenInput, setTokenInput] = useState('')
+	const [isGood, setIsGood] = useState<any>(false)
+	const [show, setShow] = useState<any>(false)
+	const [finalObj, setFinalObj] = useState<any>({
+		agent: false,
+		payboxes: false,
+		organization: false,
+		warehouse: false,
+		type: false,
+		product: false,
+	})
+	const [isWrongToken, setIsWrongToken] = useState(false)
+	const classButton = `cursor-pointer w-[100%] text-[#fff] hover:opacity-[0.8] p-2 rounded`
+	async function testToken() {
+		try {
+			setIsWrongToken(false)
+			await axios.get(
+				`https://app.tablecrm.com/api/v1/payboxes/?token=${tokenInput}`
+			)
+			setToken(tokenInput)
+		} catch (error) {
+			setToken('')
+			setIsWrongToken(true)
+			console.log('ошибка')
+		}
+	}
+	const showResult = () => {
+		if (show && isGood) {
+			return (
+				<div className='bg-[#31ab00] w-[500px] p-10 rounded fixed top-[50%] z-100 left-[50%] translate-[-50%] text-center text-[25px]'>
+					✔ Продажа успешно создана
+				</div>
+			)
+		}
+		if (show && !isGood) {
+			return (
+				<div className='bg-red-500 w-[500px] p-10 rounded fixed top-[50%] z-100 left-[50%] translate-[-50%] text-center text-[25px]'>
+					Заполните все поля
+				</div>
+			)
+		}
+	}
+	const inputClass = 'border-1 p-2 w-[100%] text-black rounded bg-white'
+	return (
+		<div className='flex mt-[20px] justify-center  font-sans'>
+			<div className='w-[400px] bg-black rounded-2xl'>
+				{showResult()}
+				<div className='p-4 flex flex-col gap-3'>
+					<form
+						onSubmit={async e => {
+							e.preventDefault()
+							testToken()
+						}}
+						className='flex flex-col gap-4'
+					>
+						<h3>Токен</h3>
+						<input
+							value={tokenInput}
+							onInput={(e: any) => {
+								setTokenInput(e.target.value)
+							}}
+							placeholder='Введите токен'
+							className={inputClass}
+							type='text'
+						/>
+						<ButtonComponent />
+						{isWrongToken && <h2 className='text-red-500'>Неверный Токен</h2>}
+					</form>
+					<SelectSearch
+						setResult={setFinalObj}
+						result={finalObj}
+						token={token}
+						route='contragents'
+					/>
+					<Select
+						title='Счёт поступления'
+						setResult={setFinalObj}
+						result={finalObj}
+						field={'payboxes'}
+						token={token}
+						route='payboxes'
+						objectField='name'
+					/>
+					<Select
+						setResult={setFinalObj}
+						result={finalObj}
+						field={'organization'}
+						title='Организация'
+						token={token}
+						route='organizations'
+						objectField='full_name'
+					/>
+					<Select
+						setResult={setFinalObj}
+						result={finalObj}
+						field={'warehouse'}
+						title='Склад отгрузки'
+						token={token}
+						route='warehouses'
+						objectField='name'
+					/>
+					<Select
+						setResult={setFinalObj}
+						result={finalObj}
+						field={'type'}
+						title='Тип цены'
+						token={token}
+						route='price_types'
+						objectField='name'
+					/>
+					<SearchProducts
+						setResult={setFinalObj}
+						result={finalObj}
+						token={token}
+					/>
+					<form
+						onSubmit={e => {
+							e.preventDefault()
+							const result = Object.keys(finalObj).find((key: any) => {
+								return finalObj[key] === false
+							})
+							if (result === undefined) {
+								setIsGood(true)
+							}
+							if (result != undefined) {
+								setIsGood(false)
+							}
+							setShow(true)
+							const myInterval = setTimeout(() => {
+								setShow(false)
+							}, 1500)
+						}}
+						className='flex flex-col gap-3'
+					>
+						<button className={`${classButton} bg-blue-600`} type='submit'>
+							Создать продажу
+						</button>
+						<button
+							className={`${classButton} text-black bg-[#e8e8e8]`}
+							type='submit'
+						>
+							Создать и провести
+						</button>
+					</form>
+				</div>
+			</div>
+		</div>
+	)
 }
